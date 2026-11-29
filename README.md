@@ -11,7 +11,7 @@ See **[BENCHMARK.md](BENCHMARK.md)** for full dataset documentation, evaluation 
 pip install -r requirements.txt
 
 # 2. Download the benchmark parquet datasets into release/
-gh release download v10-benchmark-2026-11-29 --repo argus-hq/waf-ml-engine -D release
+gh release download v10-2026-11-29 --repo argus-hq/argus-benchmark -D release
 
 # 3. (Optional) Start a 200 OK dummy upstream for reverse-proxy WAFs
 python dummy_backend.py --host 127.0.0.1 --port 8080

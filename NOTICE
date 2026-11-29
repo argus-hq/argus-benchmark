@@ -1,0 +1,17 @@
+Argus Benchmark
+Copyright 2026 Argus (argus-hq)
+https://github.com/argus-hq/argus-benchmark
+
+This product includes software and benchmark evaluation harnesses developed by
+Argus (argus-hq), licensed under the Apache License, Version 2.0.
+Redistribution or derivative works must retain this NOTICE file and credit
+Argus (argus-hq) as the original author.
+
+Dataset Licensing & Upstream Attribution:
+- Released benchmark dataset files (*.parquet) are distributed under CC-BY-4.0
+  (attribution required; evaluation use only — do not train on eval splits).
+- Bamberg rows in calib_requests.parquet are derived from the Bamberg
+  web-request dataset (Zenodo record 3930471), licensed under CC-BY-4.0.
+- WCP diagnosis-half keys and placements (wcp_diag_keys.parquet,
+  placed-eval.parquet) are derived from open-appsec's waf-comparison-project,
+  licensed under Apache-2.0.
