@@ -1,0 +1,13 @@
+# Large benchmark parquet binaries (downloaded from GitHub release v10-benchmark-2026-11-29)
+*.parquet
+*.mmlut
+*.stb
+*.v
+*.npy
+
+# Python / OS
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,203 @@
+{
+ "created": "2026-11-29 10:38:47",
+ "engine_commit": "19fb3e4290d06cb5ebab9b4aedda23e6aef1abbc",
+ "use": "evaluation only - never train on it, never fit a threshold or a generator on it",
+ "ids": "<set>:<n> - stable across exports of the same sources",
+ "sets": {
+  "crawl3-check": {
+   "file": "crawl3-check.parquet",
+   "sha256": "3460b3de3fcb4b8aa208519e66975cfa36c95df2580be8bbcdfe72d3daebb3c9",
+   "rows": 124984,
+   "bytes": 45889121,
+   "columns": [
+    "id",
+    "method",
+    "target",
+    "headers",
+    "body",
+    "label",
+    "site"
+   ],
+   "use": "evaluation only - never train on it, never fit a threshold or a generator on it",
+   "kind": "benign requests",
+   "what": "crawl3's check slice - 25% of its brands by salted hash, crawled 11-28 in their own profiles, never read by a model or a calibration",
+   "frozen_sha256": "39816e3af509b52f41a3662b63e9de48a8b92bcf98b824c52db56e5dc9b7cb4c",
+   "frozen": "2026-11-29 08:38:28",
+   "sites": 446,
+   "max_looks": 16,
+   "look": "not a look - no model read the set to export it, and this export writes nothing to its looks.jsonl. Each model that reads it keeps its own look log, at most one look per model version",
+   "aggregate": "request FPR with a site-redrawn 95% interval, sites with a block and their share, the worst site's rate"
+  },
+  "gate": {
+   "file": "gate.parquet",
+   "sha256": "5d168c73c519cd13e20e480d7ef55069770956ceaa4462c92d5a900adfb353c9",
+   "rows": 10538,
+   "bytes": 470074,
+   "columns": [
+    "id",
+    "method",
+    "target",
+    "headers",
+    "body",
+    "label",
+    "pack",
+    "group",
+    "location",
+    "mode"
+   ],
+   "use": "evaluation only - never train on it, never fit a threshold or a generator on it",
+   "kind": "benign and attack fields, one per request",
+   "what": "the gate pack: field rows of data/gate, each the request a client sends carrying that one value (served_read.field_request)",
+   "unsendable": {
+    "attack": 16
+   },
+   "unsendable_note": "fields no client can send - a header value holding a control byte. The engine's gate read counts each as not blocked, and score does too",
+   "aggregate": "benign: field FPR with its Wilson interval and by group - attack: recall with its Wilson interval, by family and by mode and location"
+  },
+  "placed-eval": {
+   "file": "placed-eval.parquet",
+   "sha256": "e67ddb39e26e17d71b7a3987eaff197717e31e18900d4606471ae74f1f41e65a",
+   "rows": 23894,
+   "bytes": 25932289,
+   "columns": [
+    "id",
+    "method",
+    "target",
+    "headers",
+    "body",
+    "label",
+    "role",
+    "attack_class",
+    "payload_id",
+    "location",
+    "carrier_id"
+   ],
+   "use": "evaluation only - never train on it, never fit a threshold or a generator on it",
+   "kind": "attack requests with their native base and benign carriers",
+   "what": "WCP diagnosis-half attack payloads placed into diagnosis-half WCP browsing requests - evaluation only",
+   "placed_eval_set": "eval",
+   "seed": "v9-placed-eval-2026-10-27",
+   "payloads": {
+    "cmdexe": 617,
+    "log4shell": 55,
+    "shellshock": 12,
+    "sqli": 229,
+    "traversal": 1000,
+    "xss": 1000,
+    "xxe": 18
+   },
+   "carriers": 1000,
+   "carrier_sites": 340,
+   "placements": {
+    "query": 2931,
+    "form": 2931,
+    "cookie": 2931,
+    "json": 2931,
+    "path": 2917,
+    "header": 2661,
+    "user_agent": 2661
+   },
+   "dropped": {
+    "path": 14
+   },
+   "no_native": {},
+   "dropped_note": "placements the written request cannot carry as placed_eval's records hold them - a path segment after an empty one, or a JSON value read otherwise once its bytes that are not UTF-8 are U+FFFD - left out of both the file and the score",
+   "native": "the WCP's own request for the payload",
+   "aggregate": "recall by location and by class with payload-resampled intervals, each paired against native, and carrier_free - the same over placements whose carrier does not block alone",
+   "matches_placed_report": true
+  },
+  "placed-twin": {
+   "file": "placed-twin.parquet",
+   "sha256": "e4482b9026caa0c68745e77168984eaa4f1a5c05bf3b8ed44219141d1ab67ba4",
+   "rows": 28729,
+   "bytes": 7085012,
+   "columns": [
+    "id",
+    "method",
+    "target",
+    "headers",
+    "body",
+    "label",
+    "role",
+    "attack_class",
+    "payload_id",
+    "location",
+    "carrier_id"
+   ],
+   "use": "evaluation only - never train on it, never fit a threshold or a generator on it",
+   "kind": "attack requests with their native base and benign carriers",
+   "what": "our own dataset_v8_24 test-split attack fields placed into our own crawl requests (calib_requests_all) - the fitting twin",
+   "placed_eval_set": "twin",
+   "seed": "v9-placed-eval-2026-10-27",
+   "payloads": {
+    "code_injection": 183,
+    "command_injection": 504,
+    "deserialization": 54,
+    "header_injection": 39,
+    "ldap_injection": 15,
+    "nosql_injection": 375,
+    "path_traversal": 600,
+    "prototype_pollution": 304,
+    "sqli": 355,
+    "ssrf": 179,
+    "ssti": 330,
+    "xss": 511,
+    "xxe": 45
+   },
+   "carriers": 1000,
+   "carrier_sites": 188,
+   "placements": {
+    "query": 3494,
+    "form": 3494,
+    "cookie": 3494,
+    "header": 3388,
+    "user_agent": 3388,
+    "json": 3494,
+    "path": 3483
+   },
+   "dropped": {
+    "path": 11
+   },
+   "no_native": {},
+   "dropped_note": "placements the written request cannot carry as placed_eval's records hold them - a path segment after an empty one, or a JSON value read otherwise once its bytes that are not UTF-8 are U+FFFD - left out of both the file and the score",
+   "native": "the payload's head value alone at its own location, name, method and path (served_read.field_request) - the same text the placements carry, where placed_eval reads every window of the field",
+   "aggregate": "recall by location and by class with payload-resampled intervals, each paired against native, and carrier_free - the same over placements whose carrier does not block alone",
+   "matches_placed_report": true
+  },
+  "wcp": {
+   "file": "wcp_diag_keys.parquet",
+   "sha256": "3bcb4439822a58d9b945927d82ad314adc9fbad471228a20c5aa8c8d833c9751",
+   "rows": 541434,
+   "bytes": 1678420,
+   "columns": [
+    "id",
+    "test_name",
+    "test_id",
+    "label",
+    "kind",
+    "site",
+    "session",
+    "category",
+    "attack_class",
+    "payload_key",
+    "method"
+   ],
+   "use": "evaluation only - never train on it, never fit a threshold or a generator on it",
+   "kind": "keys only - no request",
+   "what": "the (test_name, test_id) keys of the WCP's answerable diagnosis-half requests (honesty.scope_requests, scope diag-full) - test_id is the 1-based row in results/datasets/<Legitimate|Malicious>/<test_name>.json at the WCP commit named here",
+   "wcp_commit": "8ec8263eebba76816601f7c7052f8ffb83e31312",
+   "split_sha256": "90a5278813fde0c8bdd4ed741da22b0d0452218e320c7e07899294893f99e74b",
+   "held_out": "never written. Every answerable WCP request whose key is not here is held-out - read it only for a milestone look, logged, at most 3 per milestone",
+   "aggregate": "BA, TPR and TNR with site- and payload-resampled intervals and per-class recall (metrics.compute)"
+  }
+ },
+ "wafbench": {
+  "file": "wafbench.md",
+  "hf_dataset": "netgoat-ai/WAF-Bench",
+  "hf_file": "test.jsonl",
+  "rows": 77,
+  "sha256_of_source": "0065adf48f29f82c50652e788a8f89b418dd66888d32853dd3a79aa57c7b27f0",
+  "id": "wafbench:<0-based line among non-empty lines>",
+  "use": "evaluation only - never train on it, never fit a threshold or a generator on it"
+ }
+}
