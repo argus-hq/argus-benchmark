@@ -111,6 +111,7 @@ func replayDataset(
 		for {
 			select {
 			case <-ticker.C:
+				tracker.SampleHistory(setName)
 				snap := tracker.SetSnapshot(setName)
 				tracker.FlushFile()
 				if snap.Completed > 0 {
@@ -233,9 +234,31 @@ func main() {
 	limit := flag.Int("limit", 0, "Cap requests per dataset for quick smoke tests (0 = full)")
 	outFlag := flag.String("out", "", "Output decisions parquet path (default: results/decisions_<timestamp>.parquet)")
 	scoreOnly := flag.String("score-only", "", "Skip HTTP replay and score an existing decisions.parquet or .csv")
-	liveAddr := flag.String("live-addr", "127.0.0.1:0", "Bind address for mid-run live HTTP status API ('off' to disable, ':0' for auto port)")
+	liveAddr := flag.String("live-addr", "127.0.0.1:19090", "Bind address for live Web Dashboard & /status API ('off' to disable, ':0' for auto port)")
 	progressSec := flag.Float64("progress-interval", 2.0, "Live progress & <out>.live.json update interval in seconds")
+	resultsDir := flag.String("results-dir", "results", "Directory scanned by the dashboard for saved *.score.json runs")
+	holdUI := flag.Bool("hold-ui", false, "Keep the Web Dashboard server open after the benchmark finishes until Ctrl-C")
+	dashboardOnly := flag.Bool("dashboard-only", false, "Run only the Web Dashboard server to view saved results/*.score.json runs")
 	flag.Parse()
+
+	if *dashboardOnly {
+		addr := *liveAddr
+		if addr == "" || addr == "off" || addr == "none" {
+			addr = "127.0.0.1:19090"
+		}
+		tracker := live.NewTracker("dashboard-only", 0, nil, "", *resultsDir)
+		bound, err := tracker.StartHTTP(addr)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to start dashboard on %s: %v\n", addr, err)
+			os.Exit(1)
+		}
+		fmt.Printf("Argus Benchmark Dashboard listening on http://%s/ (scanning %s/*.score.json — Ctrl-C to stop)\n", bound, *resultsDir)
+		sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		<-sigCtx.Done()
+		tracker.StopHTTP()
+		return
+	}
 
 	if st, err := os.Stat(*releaseDir); err != nil || !st.IsDir() {
 		fmt.Fprintf(os.Stderr, "Release directory not found: %s\n", *releaseDir)
@@ -246,6 +269,8 @@ func main() {
 	var targetLabel string
 	var outPath string
 	var interrupted bool
+	var activeTracker *live.Tracker
+	var boundUIAddr string
 	metaCache := make(map[string][]dataset.Request)
 	fullCounts := make(map[string]int)
 
@@ -315,11 +340,13 @@ func main() {
 		}
 		liveJSONPath := strings.TrimSuffix(outPath, filepath.Ext(outPath)) + ".live.json"
 
-		tracker := live.NewTracker(targetLabel, *workers, sets, liveJSONPath)
+		tracker := live.NewTracker(targetLabel, *workers, sets, liveJSONPath, *resultsDir)
 		boundAddr, err := tracker.StartHTTP(*liveAddr)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "Warning: could not start live status server on %s: %v\n", *liveAddr, err)
+			fmt.Fprintf(os.Stderr, "Warning: could not start live dashboard on %s: %v\n", *liveAddr, err)
 		}
+		activeTracker = tracker
+		boundUIAddr = boundAddr
 		defer tracker.StopHTTP()
 
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -334,7 +361,7 @@ func main() {
 		fmt.Printf("Running Argus Benchmark (Go, GOMAXPROCS=%d) against %s | sets=%v | workers=%d | block_codes=%v\n",
 			runtime.GOMAXPROCS(0), targetLabel, sets, *workers, codesSorted)
 		if boundAddr != "" {
-			fmt.Printf("Live mid-run status: http://%s/status  (file: %s)\n", boundAddr, liveJSONPath)
+			fmt.Printf("Live Web Dashboard: http://%s/  (JSON: /status | file: %s)\n", boundAddr, liveJSONPath)
 		}
 
 		cfg := wirehttp.Config{
@@ -444,5 +471,12 @@ func main() {
 		if err := os.WriteFile(scoreJSON, data, 0o644); err == nil {
 			fmt.Printf("Saved full scorecard JSON -> %s\n", scoreJSON)
 		}
+	}
+
+	if *holdUI && activeTracker != nil && boundUIAddr != "" && !interrupted {
+		fmt.Printf("\nDashboard staying open at http://%s/ (press Ctrl-C to exit)...\n", boundUIAddr)
+		waitCtx, stopWait := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stopWait()
+		<-waitCtx.Done()
 	}
 }

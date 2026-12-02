@@ -23,13 +23,17 @@ gh release download v10-2026-11-29 --repo argus-hq/argus-benchmark -D release
 ./bin/argus-bench --target http://127.0.0.1:18087 --workers 32 --live-addr 127.0.0.1:19090
 ```
 
-## Mid-Run Live Result Inspection
+## Live Web Dashboard & Mid-Run Inspection
 
-While `argus-bench` is running, you can inspect live TPR, TNR, FPR, Balanced Accuracy, F1, latency (`p50`/`p95`/`p99`), req/s, ETA, and error counts without interrupting the benchmark:
+`argus-bench` includes an embedded real-time Web Dashboard (zero external CDN dependencies) served on `--live-addr` (default `http://127.0.0.1:19090/`):
 
-- **Terminal**: prints live per-dataset metrics every `--progress-interval` seconds (default `2s`).
-- **HTTP Status API**: `curl http://127.0.0.1:19090/status` (JSON) or `curl http://127.0.0.1:19090/` (plain-text summary). Use `--live-addr 127.0.0.1:0` (default) for an automatic free port or `--live-addr off` to disable.
-- **Atomic Live File**: `<out>.live.json` is atomically updated every `--progress-interval` seconds.
+- **Web Dashboard (`GET /`)**: Live progress bar, req/s & Balanced Accuracy sparkline, TPR/TNR/FPR/BalAcc/F1 KPIs, p50/p95/p99 latency, per-location breakdown, and a **Saved Runs** tab comparing all `results/*.score.json` runs.
+- **Keep Dashboard Open After Run**: add `--hold-ui` so the browser UI stays live after completion until `Ctrl-C`.
+- **Standalone Dashboard Server**:
+  ```bash
+  ./bin/argus-bench --dashboard-only --live-addr 127.0.0.1:19090 --results-dir results
+  ```
+- **JSON API & Atomic File**: `GET /status` (live mid-run JSON), `GET /api/runs` (saved scorecards), and `<out>.live.json` updated every `--progress-interval` (default `2s`).
 - **Graceful `Ctrl-C`**: saves all decisions collected so far and prints + writes a partial scorecard JSON.
 
 ## Offline Scoring

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Argus Benchmark — Live Dashboard</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #121826;
+    --panel2: #182133;
+    --border: #243047;
+    --text: #e6edf7;
+    --muted: #8b9bb4;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3px; font-weight: 700; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px;
+    border-radius: 999px; font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.5px; background: var(--panel2); border: 1px solid var(--border);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.running { border-color: rgba(34,197,94,0.45); color: #86efac; }
+  .pill.running .dot { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 1.2s infinite; }
+  .pill.done { border-color: rgba(56,189,248,0.45); color: #7dd3fc; }
+  .pill.done .dot { background: var(--accent); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); }
+  .meta strong { color: var(--text); font-weight: 600; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab {
+    background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+    padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .tab.active { background: var(--panel2); color: var(--text); border-color: var(--accent); }
+
+  .progress-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 16px;
+  }
+  .prog-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 8px; }
+  .bar-bg { height: 10px; background: #0c1220; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); width: 0%; transition: width 0.25s ease; }
+
+  .kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .kpi .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+  .kpi .val { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; margin-bottom: 16px; overflow-x: auto;
+  }
+  .card h2 {
+    margin: 0 0 12px; font-size: 14px; font-weight: 700; letter-spacing: 0.3px;
+    color: var(--text); display: flex; justify-content: space-between; align-items: center;
+  }
+  .card h2 span { font-size: 12px; font-weight: 500; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid rgba(36,48,71,0.65); white-space: nowrap; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+  th:first-child, td:first-child { text-align: left; }
+  tr:last-child td { border-bottom: none; }
+  .good { color: var(--green); font-weight: 600; }
+  .warn { color: var(--amber); font-weight: 600; }
+  .bad  { color: var(--red); font-weight: 600; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  svg.chart { width: 100%; height: 150px; display: block; background: #0c1220; border-radius: 8px; border: 1px solid var(--border); }
+  .hidden { display: none; }
+  .empty { color: var(--muted); font-size: 13px; padding: 12px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Argus Benchmark</h1>
+      <span id="statusPill" class="pill"><span class="dot"></span><span id="statusText">CONNECTING</span></span>
+    </div>
+    <div class="meta">
+      <div>Target: <strong id="metaTarget" class="mono">—</strong></div>
+      <div>Workers: <strong id="metaWorkers">—</strong></div>
+      <div>Elapsed: <strong id="metaElapsed">0.0s</strong></div>
+      <div>Updated: <strong id="metaUpdated">—</strong></div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" id="tabLive" onclick="switchTab('live')">Live Run</button>
+    <button class="tab" id="tabRuns" onclick="switchTab('runs')">Saved Runs (<span id="runsCount">0</span>)</button>
+  </div>
+
+  <div id="viewLive">
+    <div class="progress-card">
+      <div class="prog-top">
+        <div>Active Dataset: <strong id="activeSet">—</strong> &nbsp;·&nbsp; <span id="progCount">0 / 0</span></div>
+        <div><strong id="progRPS">0 req/s</strong> &nbsp;·&nbsp; ETA <strong id="progETA">—</strong></div>
+      </div>
+      <div class="bar-bg"><div id="progBar" class="bar-fill"></div></div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Attack Recall (TPR)</div><div class="val good" id="kpiTPR">—</div><div class="sub" id="kpiTPSub">TP 0 / FN 0</div></div>
+      <div class="kpi"><div class="lbl">Benign Pass (TNR)</div><div class="val" id="kpiTNR">—</div><div class="sub" id="kpiTNSub">TN 0 / FP 0</div></div>
+      <div class="kpi"><div class="lbl">Balanced Accuracy</div><div class="val" style="color:var(--accent)" id="kpiBA">—</div><div class="sub" id="kpiF1Sub">F1 —</div></div>
+      <div class="kpi"><div class="lbl">Latency p50</div><div class="val" style="color:var(--purple)" id="kpiP50">—</div><div class="sub" id="kpiLatSub">p95 — · p99 —</div></div>
+      <div class="kpi"><div class="lbl">Errors</div><div class="val" id="kpiErr">0</div><div class="sub" id="kpiBlkSub">Blocked 0</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Dataset Scorecards <span id="activeHint">Real-time mid-run counters</span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Dataset</th><th>Status</th><th>Progress</th><th>Req/s</th>
+            <th>TPR</th><th>TNR</th><th>FPR</th><th>BalAcc</th><th>F1</th>
+            <th>p50</th><th>p95</th><th>p99</th><th>Err</th>
+          </tr>
+        </thead>
+        <tbody id="setsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Throughput &amp; Balanced Accuracy <span>Live history (req/s blue · BalAcc green)</span></h2>
+        <svg id="liveChart" class="chart" viewBox="0 0 600 150" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card">
+        <h2>Per-Location Breakdown <span id="locSetName">—</span></h2>
+        <table>
+          <thead><tr><th>Location</th><th>Attacks</th><th>TPR</th><th>Benign</th><th>FPR</th></tr></thead>
+          <tbody id="locBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewRuns" class="hidden">
+    <div class="card">
+      <h2>Saved Benchmark Runs <span>Scanned from results/*.score.json</span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Run File</th><th>Dataset</th><th>Reqs</th>
+            <th>TPR</th><th>TNR</th><th>FPR</th><th>BalAcc</th><th>F1</th>
+            <th>p50ms</th><th>Err</th><th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody id="runsBody"></tbody>
+      </table>
+      <div id="runsEmpty" class="empty hidden">No *.score.json files found in results/ yet.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const pct = v => (v == null ? '—' : (v * 100).toFixed(2) + '%');
+const ms  = v => (v == null ? '—' : v.toFixed(2) + ' ms');
+
+function switchTab(name) {
+  document.getElementById('viewLive').classList.toggle('hidden', name !== 'live');
+  document.getElementById('viewRuns').classList.toggle('hidden', name !== 'runs');
+  document.getElementById('tabLive').classList.toggle('active', name === 'live');
+  document.getElementById('tabRuns').classList.toggle('active', name === 'runs');
+  if (name === 'runs') loadRuns();
+}
+
+function renderChart(hist) {
+  const svg = document.getElementById('liveChart');
+  if (!hist || hist.length < 2) {
+    svg.innerHTML = '<text x="300" y="80" fill="#8b9bb4" font-size="12" text-anchor="middle">Waiting for samples...</text>';
+    return;
+  }
+  const W = 600, H = 150, pad = 12;
+  const maxRps = Math.max(10, ...hist.map(p => p.rps || 0));
+  const xs = i => pad + (i / (hist.length - 1)) * (W - 2 * pad);
+  const yRps = v => H - pad - ((v || 0) / maxRps) * (H - 2 * pad);
+  const yBa  = v => H - pad - Math.max(0, Math.min(1, v || 0)) * (H - 2 * pad);
+
+  const rpsPts = hist.map((p, i) => `${xs(i).toFixed(1)},${yRps(p.rps).toFixed(1)}`).join(' ');
+  const baPts  = hist.filter(p => p.ba != null).map((p, i, arr) => {
+    const idx = hist.indexOf(p);
+    return `${xs(idx).toFixed(1)},${yBa(p.ba).toFixed(1)}`;
+  }).join(' ');
+
+  svg.innerHTML = `
+    <line x1="${pad}" y1="${H/2}" x2="${W-pad}" y2="${H/2}" stroke="#243047" stroke-dasharray="4 4"/>
+    <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${rpsPts}"/>
+    ${baPts ? `<polyline fill="none" stroke="#22c55e" stroke-width="2" points="${baPts}"/>` : ''}
+    <text x="${pad+4}" y="18" fill="#38bdf8" font-size="11">peak ${Math.round(maxRps).toLocaleString()} req/s</text>
+    <text x="${W-pad-4}" y="18" fill="#22c55e" font-size="11" text-anchor="end">BalAcc 0-100%</text>
+  `;
+}
+
+async function pollStatus() {
+  try {
+    const r = await fetch('/status', { cache: 'no-store' });
+    if (!r.ok) return;
+    const d = await r.json();
+
+    document.getElementById('metaTarget').textContent = d.target || '—';
+    document.getElementById('metaWorkers').textContent = d.workers || '—';
+    document.getElementById('metaElapsed').textContent = (d.elapsed_sec || 0).toFixed(1) + 's';
+    document.getElementById('metaUpdated').textContent = new Date().toLocaleTimeString();
+
+    const sets = Object.values(d.sets || {});
+    const anyRunning = sets.some(s => s.status === 'running');
+    const allDone = sets.length > 0 && sets.every(s => s.status === 'done');
+    const pill = document.getElementById('statusPill');
+    pill.className = 'pill ' + (anyRunning ? 'running' : (allDone ? 'done' : ''));
+    document.getElementById('statusText').textContent = anyRunning ? 'RUNNING' : (allDone ? 'COMPLETED' : 'IDLE');
+
+    const active = (d.sets && d.sets[d.active_set]) || sets[sets.length - 1];
+    const totalPct = d.total_requests > 0 ? (d.completed_total * 100 / d.total_requests) : 0;
+    document.getElementById('activeSet').textContent = d.active_set || '—';
+    document.getElementById('progCount').textContent = `${(d.completed_total||0).toLocaleString()} / ${(d.total_requests||0).toLocaleString()} (${totalPct.toFixed(1)}%)`;
+    document.getElementById('progBar').style.width = totalPct.toFixed(1) + '%';
+    document.getElementById('progRPS').textContent = active ? `${Math.round(active.req_per_sec||0).toLocaleString()} req/s` : '0 req/s';
+    document.getElementById('progETA').textContent = active && active.status === 'running' ? `${Math.ceil(active.eta_sec||0)}s` : '0s';
+
+    if (active) {
+      document.getElementById('kpiTPR').textContent = pct(active.tpr);
+      document.getElementById('kpiTPSub').textContent = `TP ${(active.tp||0).toLocaleString()} / FN ${(active.fn||0).toLocaleString()}`;
+      document.getElementById('kpiTNR').textContent = pct(active.tnr);
+      document.getElementById('kpiTNSub').textContent = `TN ${(active.tn||0).toLocaleString()} / FP ${(active.fp||0).toLocaleString()}`;
+      document.getElementById('kpiBA').textContent = pct(active.balanced_accuracy);
+      document.getElementById('kpiF1Sub').textContent = `F1 ${pct(active.f1)}`;
+      document.getElementById('kpiP50').textContent = ms(active.p50_ms);
+      document.getElementById('kpiLatSub').textContent = `p95 ${ms(active.p95_ms)} · p99 ${ms(active.p99_ms)}`;
+      const errEl = document.getElementById('kpiErr');
+      errEl.textContent = (active.errors || 0).toLocaleString();
+      errEl.className = 'val ' + ((active.errors || 0) > 0 ? 'bad' : 'good');
+      document.getElementById('kpiBlkSub').textContent = `Blocked ${(active.blocked||0).toLocaleString()}`;
+
+      document.getElementById('locSetName').textContent = active.set;
+      const locs = Object.entries(active.by_location || {}).sort((a,b) => a[0].localeCompare(b[0]));
+      document.getElementById('locBody').innerHTML = locs.length ? locs.map(([k, v]) => `
+        <tr>
+          <td class="mono">${k}</td>
+          <td>${(v.attacks||0).toLocaleString()}</td>
+          <td class="${(v.tpr||0)>=0.85?'good':((v.tpr||0)>=0.6?'warn':'bad')}">${pct(v.tpr)}</td>
+          <td>${(v.benign||0).toLocaleString()}</td>
+          <td class="${(v.fpr||0)<=0.10?'good':((v.fpr||0)<=0.25?'warn':'bad')}">${pct(v.fpr)}</td>
+        </tr>`).join('') : '<tr><td colspan="5" class="empty">No per-location data yet.</td></tr>';
+    }
+
+    document.getElementById('setsBody').innerHTML = sets.map(s => `
+      <tr>
+        <td class="mono"><strong>${s.set}</strong></td>
+        <td>${s.status}</td>
+        <td>${(s.completed||0).toLocaleString()} / ${(s.total||0).toLocaleString()} (${(s.progress_pct||0).toFixed(1)}%)</td>
+        <td>${Math.round(s.req_per_sec||0).toLocaleString()}</td>
+        <td class="good">${pct(s.tpr)}</td>
+        <td>${pct(s.tnr)}</td>
+        <td>${pct(s.fpr)}</td>
+        <td style="color:var(--accent);font-weight:600">${pct(s.balanced_accuracy)}</td>
+        <td>${pct(s.f1)}</td>
+        <td>${s.p50_ms!=null ? s.p50_ms.toFixed(2)+'ms' : '—'}</td>
+        <td>${s.p95_ms!=null ? s.p95_ms.toFixed(2)+'ms' : '—'}</td>
+        <td>${s.p99_ms!=null ? s.p99_ms.toFixed(2)+'ms' : '—'}</td>
+        <td class="${(s.errors||0)>0?'bad':''}">${s.errors||0}</td>
+      </tr>`).join('');
+
+    renderChart(d.history || []);
+  } catch (_) {}
+}
+
+async function loadRuns() {
+  try {
+    const r = await fetch('/api/runs', { cache: 'no-store' });
+    if (!r.ok) return;
+    const runs = await r.json();
+    document.getElementById('runsCount').textContent = runs.length;
+    const empty = document.getElementById('runsEmpty');
+    const body = document.getElementById('runsBody');
+    if (!runs.length) {
+      empty.classList.remove('hidden');
+      body.innerHTML = '';
+      return;
+    }
+    empty.classList.add('hidden');
+    const rows = [];
+    for (const run of runs) {
+      for (const [sname, sec] of Object.entries(run.sets || {})) {
+        const lat = sec.latency || {};
+        const reqs = sname === 'crawl3-check' ? sec.requests : ((sec.attacks||0) + (sec.benign||0));
+        rows.push(`<tr>
+          <td class="mono">${run.file}</td>
+          <td class="mono">${sname}</td>
+          <td>${(reqs||0).toLocaleString()}</td>
+          <td class="good">${pct(sec.tpr)}</td>
+          <td>${sname==='crawl3-check' ? pct(1-(sec.fpr||0)) : pct(sec.tnr)}</td>
+          <td>${pct(sec.fpr)}</td>
+          <td style="color:var(--accent);font-weight:600">${pct(sec.balanced_accuracy)}</td>
+          <td>${pct(sec.f1)}</td>
+          <td>${lat.p50_ms!=null ? lat.p50_ms.toFixed(2) : '—'}</td>
+          <td class="${(lat.errors||0)>0?'bad':''}">${lat.errors||0}</td>
+          <td style="color:var(--muted)">${(run.timestamp||'').replace('T',' ').slice(0,19)}</td>
+        </tr>`);
+      }
+    }
+    body.innerHTML = rows.join('');
+  } catch (_) {}
+}
+
+pollStatus();
+loadRuns();
+setInterval(pollStatus, 500);
+setInterval(loadRuns, 5000);
+</script>
+</body>
+</html>
