@@ -283,8 +283,9 @@ class RawHttpClient:
                         if read_body_for_regex:
                             resp_body = raw_b[:65536]
                 else:
-                    # Read until EOF
-                    chunks = []
+                    # Read until EOF (prepend any body bytes already buffered after \r\n\r\n)
+                    chunks = [bytes(self.buf)] if (read_body_for_regex and self.buf) else []
+                    self.buf.clear()
                     while True:
                         c = self.sock.recv(16384)
                         if not c:
@@ -473,7 +474,7 @@ def score_gate(df_meta: List[Dict[str, Any]], dec_map: Dict[str, Dict[str, Any]]
 
 
 def score_placed(df_meta: List[Dict[str, Any]], dec_map: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
-    native_blk: Dict[int, bool] = {}
+    native_blk: Dict[Tuple[str, int], bool] = {}
     carrier_tp_fp = [0, 0]  # fp, total
     native_stats = [0, 0]   # blocked, total
     placed_stats = [0, 0]   # blocked, total
@@ -487,7 +488,8 @@ def score_placed(df_meta: List[Dict[str, Any]], dec_map: Dict[str, Dict[str, Any
         blk = bool(d["blocked"])
         role = r["role"]
         if role == "native":
-            native_blk[int(r["payload_id"])] = blk
+            cls = r.get("attack_class") or "unknown"
+            native_blk[(cls, int(r["payload_id"]))] = blk
             native_stats[1] += 1
             if blk:
                 native_stats[0] += 1
@@ -504,9 +506,9 @@ def score_placed(df_meta: List[Dict[str, Any]], dec_map: Dict[str, Dict[str, Any
             continue
         blk = bool(d["blocked"])
         pid = int(r["payload_id"])
-        n_blk = native_blk.get(pid, False)
         loc = r.get("location") or "unknown"
         cls = r.get("attack_class") or "unknown"
+        n_blk = native_blk.get((cls, pid), False)
         placed_stats[1] += 1
         if blk:
             placed_stats[0] += 1

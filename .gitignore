@@ -5,9 +5,12 @@
 *.v
 *.npy
 
-# Python / OS
+# Python / Go / OS
 __pycache__/
 *.py[cod]
 .venv/
+bin/
+*.exe
+*.live.json
 .DS_Store
 Thumbs.db
